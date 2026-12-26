@@ -8,6 +8,11 @@ import torch
 from torch import nn
 
 
+# Общие с уроком 1.5 начальные состояния только для итогового теста.
+TEST_SEEDS = np.arange(20000, 20100)
+VALIDATION_SEEDS = np.arange(10000, 10050)
+
+
 class DQN(nn.Module):
     def __init__(self):
         super().__init__()
@@ -18,12 +23,12 @@ class DQN(nn.Module):
         return self.net(states)
 
 
-def evaluate(model, episodes=100, seed=42):
+def evaluate(model, seeds):
     env = gym.make("CartPole-v1")
     returns = []
     model.eval()
-    for episode in range(episodes):
-        state, _ = env.reset(seed=seed + episode)
+    for seed in seeds:
+        state, _ = env.reset(seed=int(seed))
         total = 0.0
         while True:
             with torch.no_grad():
@@ -38,6 +43,8 @@ def evaluate(model, episodes=100, seed=42):
 
 
 def train(episodes, seed):
+    if seed < 0 or episodes < 1 or seed + episodes > VALIDATION_SEEDS[0]:
+        raise ValueError("Нужны episodes > 0, seed >= 0 и seed + episodes <= 10000")
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -47,12 +54,13 @@ def train(episodes, seed):
     policy, target_net = DQN(), DQN()
     target_net.load_state_dict(policy.state_dict())
     target_net.eval()
-    optimizer = torch.optim.Adam(policy.parameters(), lr=1e-3)
+    optimizer = torch.optim.Adam(policy.parameters(), lr=5e-4)
     memory = deque(maxlen=50000)
     history, steps = [], 0
     best_score, best_weights = -1.0, None
 
     for episode in range(episodes):
+        policy.train()
         state, _ = env.reset(seed=seed + episode)
         epsilon = max(0.05, 0.99 ** episode)
         total = 0.0
@@ -92,9 +100,9 @@ def train(episodes, seed):
             if terminated or truncated:
                 break
         history.append(total)
-        if (episode + 1) % 50 == 0:
+        if (episode + 1) % 50 == 0 or episode + 1 == episodes:
             # Выбираем модель на проверочных эпизодах, итоговый тест — отдельно.
-            score = evaluate(policy, episodes=50, seed=10000).mean()
+            score = evaluate(policy, VALIDATION_SEEDS).mean()
             if score > best_score:
                 best_score = score
                 best_weights = {k: v.detach().clone() for k, v in policy.state_dict().items()}
@@ -116,7 +124,7 @@ if __name__ == "__main__":
     torch.save(model.state_dict(), "cartpole_dqn.pt")
     loaded = DQN()
     loaded.load_state_dict(torch.load("cartpole_dqn.pt", map_location="cpu", weights_only=True))
-    test_returns = evaluate(loaded, episodes=100, seed=42)
-    np.save("cartpole_dqn_returns.npy", test_returns)
+    test_returns = evaluate(loaded, TEST_SEEDS)
+    np.savez("cartpole_dqn.npz", seeds=TEST_SEEDS, returns=test_returns)
     np.save("cartpole_train_returns.npy", train_returns)
     print(f"DQN, 100 тестовых эпизодов: {test_returns.mean():.1f} ± {test_returns.std():.1f}")

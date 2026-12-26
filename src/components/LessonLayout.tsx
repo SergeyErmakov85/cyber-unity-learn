@@ -20,7 +20,7 @@ import LabPracticeSection from "@/components/LabPracticeSection";
 import { MONETIZATION_ENABLED } from "@/config/monetization";
 import LessonSidebarTOC, { type TocColor } from "@/components/LessonSidebarTOC";
 import type { SectionNavItem } from "@/components/SectionNav";
-import { completeLesson, getProgress } from "@/lib/gamification";
+import { markLessonComplete, getProgress } from "@/lib/gamification";
 import { LEARNING_MAP } from "@/content/learningMap";
 
 const slugifyHeading = (t: string) =>
@@ -74,6 +74,7 @@ const difficultyConfig = {
 
 const SidebarContent = ({ currentPath }: { currentPath: string }) => {
   const progress = getProgress();
+  const finished = new Set([...progress.completedLessons, ...progress.completedProjects]);
 
   return (
     <div className="space-y-4">
@@ -86,7 +87,7 @@ const SidebarContent = ({ currentPath }: { currentPath: string }) => {
           <div className="space-y-0.5">
             {cfg.lessons.map((l) => {
               const active = currentPath === l.path;
-              const completed = progress.completedLessons.includes(l.path);
+              const completed = finished.has(l.path);
               return (
                 <Link
                   key={l.id}
@@ -98,10 +99,10 @@ const SidebarContent = ({ currentPath }: { currentPath: string }) => {
                       : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
                   )}
                 >
-                  {l.type === "project" ? (
+                  {completed ? (
+                    <CheckCircle2 className="w-3 h-3 flex-shrink-0 text-primary" />
+                  ) : l.type === "project" ? (
                     <FolderKanban className="w-3 h-3 flex-shrink-0" />
-                  ) : completed ? (
-                    <CheckCircle2 className="w-3 h-3 flex-shrink-0 text-green-400" />
                   ) : active ? (
                     <BarChart3 className="w-3 h-3 flex-shrink-0" />
                   ) : MONETIZATION_ENABLED && cfg.tag === "PRO" ? (
@@ -233,38 +234,40 @@ const LessonLayout = ({
   const diff = difficultyConfig[difficulty];
 
   const levelLabel = level === 1 ? "Уровень 1" : level === 2 ? "Уровень 2" : "Уровень 3";
+  const pageLabel = lessonId === "project-1" ? "Проект 1" : `Урок ${lessonNumber}`;
   const breadcrumbItems = [
     { label: "Курсы", href: "/courses" },
     { label: levelLabel, href: "/courses" },
-    { label: `Урок ${lessonNumber}` },
+    { label: pageLabel },
   ];
 
-  // Track scroll to bottom for lesson completion
+  // У начального раздела свой учёт чтения и отдельная сдача проекта.
   useEffect(() => {
+    if (compactReferences) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !lessonCompleted) {
           setLessonCompleted(true);
-          completeLesson(location.pathname);
+          markLessonComplete(location.pathname);
         }
       },
       { threshold: 0.5 }
     );
     if (bottomRef.current) observer.observe(bottomRef.current);
     return () => observer.disconnect();
-  }, [location.pathname, lessonCompleted]);
+  }, [location.pathname, lessonCompleted, compactReferences]);
 
   return (
     <div className="min-h-screen bg-background">
       <SEOHead
-        title={`Урок ${lessonNumber}: ${lessonTitle} | RL Platform`}
+        title={`${pageLabel}: ${lessonTitle} | RL Platform`}
         description={`${lessonTitle}. Практический урок по Reinforcement Learning с примерами кода на PyTorch.`}
         path={location.pathname}
         type="article"
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "LearningResource",
-          name: `Урок ${lessonNumber}: ${lessonTitle}`,
+          name: `${pageLabel}: ${lessonTitle}`,
           headline: lessonTitle,
           educationalLevel: level ? `Уровень ${level}` : undefined,
           learningResourceType: "Lesson",
@@ -316,7 +319,7 @@ const LessonLayout = ({
             <span className="hidden sm:inline">Курсы</span>
           </Link>
           <span className="text-border">|</span>
-          <span className="text-sm text-muted-foreground truncate">Урок {lessonNumber}</span>
+          <span className="text-sm text-muted-foreground truncate">{pageLabel}</span>
         </div>
       </header>
 
@@ -396,7 +399,7 @@ const LessonLayout = ({
                   href={notebookUrl}
                   download
                   className="group relative inline-flex items-center gap-2.5 self-start px-5 py-2.5 rounded-xl
-                             font-semibold text-white whitespace-nowrap
+                             font-semibold text-white whitespace-normal
                              bg-gradient-to-r from-cyan-500 via-purple-500 to-pink-500
                              shadow-[0_0_24px_hsl(var(--primary)/0.45)]
                              hover:shadow-[0_0_36px_hsl(280_85%_65%/0.6)] hover:scale-[1.03]
@@ -511,7 +514,7 @@ const LessonLayout = ({
               Блок сам решает, показываться ли: если среды для урока нет,
               он возвращает null. */}
           {lessonId && <OptionalMaterial optional={compactReferences} label="Дополнительная практика в лаборатории Unity">
-            <LabPracticeSection contextKey={lessonId} />
+            <LabPracticeSection contextKey={lessonId} novice={compactReferences} />
           </OptionalMaterial>}
 
           {/* Pro upgrade banner for free lessons */}
@@ -521,7 +524,7 @@ const LessonLayout = ({
           <div ref={bottomRef} className="h-1" />
 
           {/* Nav buttons */}
-          <div className="flex items-center justify-between mt-12 pt-6 border-t border-border/50">
+          <div className="flex items-center justify-between gap-3 mt-12 pt-6 border-t border-border/50 [&_a]:h-auto [&_a]:min-h-10 [&_a]:min-w-0 [&_a]:whitespace-normal [&_svg]:shrink-0">
             {prevLesson ? (
               <Button variant="outline" asChild>
                 <Link to={prevLesson.path} className="flex items-center gap-2">
@@ -550,12 +553,13 @@ const LessonLayout = ({
 
       {/* Mobile floating nav */}
       {(prevLesson || nextLesson) && (
-        <div className="fixed bottom-4 right-4 z-40 flex gap-2 md:hidden">
+        <div className="fixed bottom-5 left-4 z-40 flex gap-2 md:hidden">
           {prevLesson && (
             <Button
               size="sm"
               variant="outline"
               className="bg-card/90 backdrop-blur-sm border-border/50 shadow-lg"
+              aria-label={`Назад — ${prevLesson.title}`}
               onClick={() => navigate(prevLesson.path)}
             >
               <ArrowLeft className="w-4 h-4" />
@@ -565,6 +569,7 @@ const LessonLayout = ({
             <Button
               size="sm"
               className="bg-gradient-neon shadow-lg"
+              aria-label={`Далее — ${nextLesson.title}`}
               onClick={() => navigate(nextLesson.path)}
             >
               <ArrowRight className="w-4 h-4" />

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useReducer, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Play,
@@ -52,81 +52,50 @@ const DIR_ARROW: Record<Direction, string> = {
   right: "\u2192",
 };
 
+const initial = {
+  agentPos: START,
+  totalReward: 0,
+  steps: 0,
+  history: [] as string[],
+  visited: new Set([`${START.r},${START.c}`]),
+  gameOver: false,
+  isRunning: false,
+};
+const arrows: Record<string, Direction> = {
+  ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+};
+
+function transition(state: typeof initial, action: Direction | "reset" | "toggle") {
+  if (action === "reset") return initial;
+  if (state.gameOver) return state;
+  if (action === "toggle") return { ...state, isRunning: !state.isRunning };
+  const { r, c } = state.agentPos;
+  const nr = r + Number(action === "down") - Number(action === "up");
+  const nc = c + Number(action === "right") - Number(action === "left");
+  if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE || isWall(nr, nc)) return state;
+  const gameOver = nr === GOAL.r && nc === GOAL.c;
+  const reward = gameOver ? 10 : nr === TRAP.r && nc === TRAP.c ? -5 : -1;
+  return {
+    agentPos: { r: nr, c: nc },
+    totalReward: state.totalReward + reward,
+    steps: state.steps + 1,
+    history: [...state.history.slice(-4), `${DIR_ARROW[action]} ${reward > 0 ? "+" : ""}${reward}`],
+    visited: new Set([...state.visited, `${nr},${nc}`]),
+    gameOver,
+    isRunning: !gameOver && state.isRunning,
+  };
+}
+
 const MiniGridWorld = () => {
-  const [agentPos, setAgentPos] = useState(START);
-  const [totalReward, setTotalReward] = useState(0);
-  const [steps, setSteps] = useState(0);
-  const [history, setHistory] = useState<string[]>([]);
-  const [isRunning, setIsRunning] = useState(false);
-  const [gameOver, setGameOver] = useState(false);
-  const [visited, setVisited] = useState<Set<string>>(
-    () => new Set([`${START.r},${START.c}`]),
-  );
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const move = useCallback(
-    (dir: Direction) => {
-      if (gameOver) return;
-
-      setAgentPos((prev) => {
-        let nr = prev.r;
-        let nc = prev.c;
-        if (dir === "up") nr--;
-        if (dir === "down") nr++;
-        if (dir === "left") nc--;
-        if (dir === "right") nc++;
-
-        if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE || isWall(nr, nc)) {
-          return prev;
-        }
-
-        let reward = -1;
-        if (nr === GOAL.r && nc === GOAL.c) {
-          reward = 10;
-          setGameOver(true);
-          setIsRunning(false);
-        } else if (nr === TRAP.r && nc === TRAP.c) {
-          reward = -5;
-        }
-
-        const sign = reward > 0 ? "+" : "";
-        setTotalReward((p) => p + reward);
-        setSteps((p) => p + 1);
-        setHistory((p) => [
-          ...p.slice(-4),
-          `${DIR_ARROW[dir]} ${sign}${reward}`,
-        ]);
-        setVisited((p) => new Set([...p, `${nr},${nc}`]));
-
-        return { r: nr, c: nc };
-      });
-    },
-    [gameOver],
-  );
-
-  const autoStep = useCallback(() => {
-    const dirs: Direction[] = ["up", "down", "left", "right"];
-    move(dirs[Math.floor(Math.random() * dirs.length)]);
-  }, [move]);
+  const [{ agentPos, totalReward, steps, history, visited, gameOver, isRunning }, move] =
+    useReducer(transition, initial);
 
   useEffect(() => {
-    if (isRunning && !gameOver) {
-      intervalRef.current = setInterval(autoStep, 600);
-    }
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [isRunning, gameOver, autoStep]);
-
-  const reset = () => {
-    setAgentPos(START);
-    setTotalReward(0);
-    setSteps(0);
-    setHistory([]);
-    setGameOver(false);
-    setIsRunning(false);
-    setVisited(new Set([`${START.r},${START.c}`]));
-  };
+    if (!isRunning) return;
+    const directions = Object.values(arrows);
+    const timer = setInterval(() => move(directions[Math.floor(Math.random() * directions.length)]), 600);
+    return () => clearInterval(timer);
+  }, [isRunning]);
 
   const getCellType = (r: number, c: number): CellType => {
     if (r === agentPos.r && c === agentPos.c) return "agent";
@@ -140,7 +109,13 @@ const MiniGridWorld = () => {
   const controlsDisabled = gameOver || isRunning;
 
   return (
-    <div className="bg-card/40 rounded-xl border border-border/50 p-6 space-y-4">
+    <div className="bg-card/40 rounded-xl border border-border/50 p-3 sm:p-6 space-y-4 focus-visible:outline-primary"
+      role="group" aria-label="Поле робота. Используйте клавиши со стрелками" tabIndex={0}
+      onKeyDown={event => {
+        if (controlsDisabled || !arrows[event.key] || event.altKey || event.ctrlKey || event.metaKey) return;
+        event.preventDefault();
+        move(arrows[event.key]);
+      }}>
       <div className="flex items-center justify-between">
         <div>
           <h4 className="font-semibold text-foreground text-sm">
@@ -154,7 +129,8 @@ const MiniGridWorld = () => {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setIsRunning((r) => !r)}
+            onClick={() => move("toggle")}
+            aria-label={isRunning ? "Приостановить автоигру" : "Включить автоигру"}
             disabled={gameOver}
           >
             {isRunning ? (
@@ -163,7 +139,7 @@ const MiniGridWorld = () => {
               <Play className="w-3 h-3" />
             )}
           </Button>
-          <Button size="sm" variant="outline" onClick={reset}>
+          <Button size="sm" variant="outline" aria-label="Сбросить поле" onClick={() => move("reset")}>
             <RotateCcw className="w-3 h-3" />
           </Button>
         </div>
@@ -171,14 +147,14 @@ const MiniGridWorld = () => {
 
       <div className="flex gap-6 items-start flex-col sm:flex-row">
         {/* Grid */}
-        <div className="grid grid-cols-5 gap-1 flex-shrink-0">
+        <div className="grid grid-cols-5 gap-1 w-full max-w-[216px] shrink-0">
           {Array.from({ length: GRID_SIZE }, (_, r) =>
             Array.from({ length: GRID_SIZE }, (_, c) => {
               const type = getCellType(r, c);
               return (
                 <div
                   key={`${r}-${c}`}
-                  className={`w-10 h-10 rounded-md border flex items-center justify-center text-lg transition-all duration-300 ${CELL_STYLES[type]}`}
+                  className={`aspect-square min-w-0 rounded-md border flex items-center justify-center text-lg transition-all duration-300 ${CELL_STYLES[type]}`}
                 >
                   {CELL_CONTENT[type]}
                 </div>
@@ -194,6 +170,7 @@ const MiniGridWorld = () => {
             <Button
               size="sm"
               variant="ghost"
+              aria-label="Вверх"
               onClick={() => move("up")}
               disabled={controlsDisabled}
               className="h-8 w-8 p-0"
@@ -204,6 +181,7 @@ const MiniGridWorld = () => {
             <Button
               size="sm"
               variant="ghost"
+              aria-label="Влево"
               onClick={() => move("left")}
               disabled={controlsDisabled}
               className="h-8 w-8 p-0"
@@ -214,6 +192,7 @@ const MiniGridWorld = () => {
             <Button
               size="sm"
               variant="ghost"
+              aria-label="Вправо"
               onClick={() => move("right")}
               disabled={controlsDisabled}
               className="h-8 w-8 p-0"
@@ -224,6 +203,7 @@ const MiniGridWorld = () => {
             <Button
               size="sm"
               variant="ghost"
+              aria-label="Вниз"
               onClick={() => move("down")}
               disabled={controlsDisabled}
               className="h-8 w-8 p-0"
@@ -233,7 +213,7 @@ const MiniGridWorld = () => {
             <div />
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-xs">
+          <div role="status" className="grid grid-cols-2 gap-2 text-xs">
             <div className="p-2 rounded-lg bg-muted/20 border border-border/30 text-center">
               <p className="text-muted-foreground">Шагов</p>
               <p className="font-mono font-bold text-foreground">{steps}</p>
@@ -283,7 +263,7 @@ const MiniGridWorld = () => {
         <span>{CELL_CONTENT.goal} Цель (+10)</span>
         <span>{CELL_CONTENT.trap} Ловушка (-5)</span>
         <span>{CELL_CONTENT.wall} Стена</span>
-        <span>{CELL_CONTENT.visited} Посещено (-1/шаг)</span>
+        <span>{CELL_CONTENT.visited} Обычный шаг (−1)</span>
       </div>
     </div>
   );

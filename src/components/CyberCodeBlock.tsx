@@ -98,12 +98,13 @@ const CyberCodeBlock = ({ children, language = "python", filename }: CyberCodeBl
           <div className="w-2.5 h-2.5 rounded-full bg-[hsl(50,100%,50%)]/80" />
           <div className="w-2.5 h-2.5 rounded-full bg-primary/80" />
           {filename && (
-            <span className="ml-3 text-xs font-mono text-muted-foreground">{filename}</span>
+            <span className="ml-2 text-xs font-mono text-muted-foreground [overflow-wrap:anywhere]">{filename}</span>
           )}
         </div>
         <Button
           size="sm"
           variant="ghost"
+          aria-label={copied ? "Код скопирован" : "Скопировать код"}
           onClick={handleCopy}
           className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground hover:bg-primary/10"
         >
@@ -127,6 +128,7 @@ const CyberCodeBlock = ({ children, language = "python", filename }: CyberCodeBl
       {isLong && (
         <button
           onClick={() => setExpanded(e => !e)}
+          aria-expanded={expanded}
           className="w-full py-1.5 text-xs font-mono text-primary/70 hover:text-primary bg-[hsl(230,30%,8%)] border-t border-primary/20 transition-colors cursor-pointer"
         >
           {expanded ? `▲ Свернуть (${lines.length} строк)` : `▼ Показать всё (${lines.length} строк)`}

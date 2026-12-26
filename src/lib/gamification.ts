@@ -144,11 +144,12 @@ export function completeQuiz(lessonPath: string, perfect: boolean): { xp: number
 
 export function completeProject(path: string): { xp: number; newBadges: Badge[] } {
   const p = getProgress();
-  if (p.completedProjects.includes(path)) return { xp: 0, newBadges: [] };
+  if (p.completedProjects.includes(path) || p.completedLessons.includes(path)) return { xp: 0, newBadges: [] };
   p.completedProjects.push(path);
   p.xp += 200;
   const newBadges = checkBadges(p);
   save(p);
+  syncSlugStoreFromPath(path);
   return { xp: 200, newBadges };
 }
 
@@ -162,9 +163,10 @@ export function getLevelProgress(xp: number): number {
 
 export function getLevelCompletionPercent(levelIndex: number): number {
   const p = getProgress();
-  const paths = stageLessonPaths[levelIndex] ?? [];
+  const paths = LEARNING_MAP[levelIndex]?.lessons.map(item => item.path) ?? [];
   if (paths.length === 0) return 0;
-  const done = paths.filter((path) => p.completedLessons.includes(path)).length;
+  const completed = new Set([...p.completedLessons, ...p.completedProjects]);
+  const done = paths.filter((path) => completed.has(path)).length;
   return Math.round((done / paths.length) * 100);
 }
 
@@ -235,5 +237,6 @@ export function isLessonComplete(lessonIdOrPath: string): boolean {
   if (!path.startsWith("/courses/")) {
     path = `/courses/${path.replace(".", "-")}`;
   }
-  return getProgress().completedLessons.includes(path);
+  const progress = getProgress();
+  return progress.completedLessons.includes(path) || progress.completedProjects.includes(path);
 }

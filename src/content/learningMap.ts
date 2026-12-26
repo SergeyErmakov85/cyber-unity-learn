@@ -7,6 +7,7 @@ export interface Lesson {
   type: "lesson" | "project";
   path: string;
   contextLinks: ContextLink[];
+  practice?: { start: string; prompt: string };
 }
 
 export interface Stage {
@@ -28,18 +29,58 @@ export const LEARNING_MAP: Stage[] = [
     id: "stage-1",
     slug: "stage-1",
     title: "Новичок",
-    description: "Фундамент: теория, окружение, первый агент, базовые алгоритмы и стратегии исследования.",
+    description: "От первых шагов робота до балансировки шара в Unity. Сравните стратегии, обучите DQN в PyTorch и проверьте свою модель PPO в 3D.",
     tag: "FREE",
     weeks: 6,
     lessons: [
-      { id: "1-1", slug: "basics-rl", title: "Что такое обучение с подкреплением?", type: "lesson", path: "/courses/1-1", contextLinks: linksFor("basics-rl") },
-      { id: "1-2", slug: "setup-pytorch-unity", title: "Установка окружения: PyTorch + Unity ML-Agents", type: "lesson", path: "/courses/1-2", contextLinks: linksFor("setup-pytorch-unity") },
-      { id: "1-3", slug: "mdp", title: "Марковские процессы принятия решений (MDP)", type: "lesson", path: "/courses/1-3", contextLinks: linksFor("mdp") },
-      { id: "1-4", slug: "q-learning-tabular", title: "Q-Learning: табличный метод", type: "lesson", path: "/courses/1-4", contextLinks: linksFor("q-learning-tabular") },
-      { id: "1-5", slug: "cartpole", title: "CartPole: среда и случайный агент", type: "lesson", path: "/courses/1-5", contextLinks: linksFor("cartpole") },
-      { id: "1-6", slug: "basic-dqn", title: "DQN с нуля на PyTorch", type: "lesson", path: "/courses/1-6", contextLinks: linksFor("basic-dqn") },
-      { id: "1-7", slug: "exploration-exploitation", title: "Exploration vs Exploitation", type: "lesson", path: "/courses/1-7", contextLinks: linksFor("exploration-exploitation") },
-      { id: "p-1", slug: "project-1", title: 'Проект-1: "Баланс в 3D"', type: "project", path: "/courses/project-1", contextLinks: linksFor("project-1") },
+      { id: "1-1", slug: "basics-rl", title: "Что такое обучение с подкреплением?", type: "lesson", path: "/courses/1-1", contextLinks: linksFor("basics-rl"),
+        practice: {
+          start: "Нужен только браузер. Позже понадобятся Python, а для проекта — ПК с Windows x64 и Unity.",
+          prompt: "Два маршрута, число шагов и награды. Какое правило сделало один путь выгоднее?",
+        },
+      },
+      { id: "1-2", slug: "setup-pytorch-unity", title: "Установка окружения: PyTorch + Unity ML-Agents", type: "lesson", path: "/courses/1-2", contextLinks: linksFor("setup-pytorch-unity"),
+        practice: {
+          start: "Вспомните цикл «наблюдение → действие → награда». Теперь один такой шаг выполнит Python.",
+          prompt: "Версии Python и PyTorch, размер наблюдения, число действий. Укажите, где будете запускать Unity и открылась ли сцена E04.",
+        },
+      },
+      { id: "1-3", slug: "mdp", title: "Марковские процессы принятия решений (MDP)", type: "lesson", path: "/courses/1-3", contextLinks: linksFor("mdp"),
+        practice: {
+          start: "Откройте папку rl-course и активируйте среду mlagents. Понадобятся NumPy и Matplotlib.",
+          prompt: "Запишите V старта для случайной и оптимальной политик при скольжении 0,1. Как изменилась оптимальная V при 0,5 и почему?",
+        },
+      },
+      { id: "1-4", slug: "q-learning-tabular", title: "Q-Learning: табличный метод", type: "lesson", path: "/courses/1-4", contextLinks: linksFor("q-learning-tabular"),
+        practice: {
+          start: "В RoomBot были известны вероятности переходов. Сейчас агент получает только отдельные примеры шагов.",
+          prompt: "Успехи из 100 после короткого и полного обучения, первое действие и маршрут. Что изменилось в строке старта?",
+        },
+      },
+      { id: "1-5", slug: "cartpole", title: "CartPole: среда и случайный агент", type: "lesson", path: "/courses/1-5", contextLinks: linksFor("cartpole"),
+        practice: {
+          start: "На FrozenLake каждую клетку можно пронумеровать. Теперь вместо номера агент получит четыре непрерывные величины.",
+          prompt: "Средняя награда и стандартное отклонение за 100 эпизодов. Сохраните cartpole_random.npz для сравнения с DQN.",
+        },
+      },
+      { id: "1-6", slug: "basic-dqn", title: "DQN с нуля на PyTorch", type: "lesson", path: "/courses/1-6", contextLinks: linksFor("basic-dqn"),
+        practice: {
+          start: "Возьмите cartpole_random.npz из урока 1.5. Оставьте ту же среду, правила подсчёта и набор тестовых стартов.",
+          prompt: "Средние награды двух агентов, разность и число побед DQN из 100. Чем отличались отбор модели и итоговый тест?",
+        },
+      },
+      { id: "1-7", slug: "exploration-exploitation", title: "Exploration vs Exploitation", type: "lesson", path: "/courses/1-7", contextLinks: linksFor("exploration-exploitation"),
+        practice: {
+          start: "В DQN случайность помогала собрать опыт. Уберём движение между состояниями и проверим сам способ выбора.",
+          prompt: "Для трёх методов запишите награду и долю лучших действий. Объясните крайние значения epsilon и выбор действий при проверке PPO.",
+        },
+      },
+      { id: "p-1", slug: "project-1", title: 'Проект-1: "Баланс в 3D"', type: "project", path: "/courses/project-1", contextLinks: linksFor("project-1"),
+        practice: {
+          start: "Нужны Windows x64, редактор Unity и лаборатория из 1.2. Используйте тот же порядок проверки, что и для DQN.",
+          prompt: "Имя полного прогона, seed, средние награды Python и Unity, их отношение и число эпизодов. Как агент управляет шаром и что подтверждает запуск ONNX?",
+        },
+      },
     ],
   },
   {

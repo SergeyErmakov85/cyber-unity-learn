@@ -2,6 +2,7 @@
  * AUDIT_BASE_URL, AUDIT_REPORT, CHROMIUM_EXECUTABLE_PATH — необязательные настройки.
  * Внешние сервисы при обходе не вызываются; авторизация и записи в БД не проверяются.
  */
+import { checkNovice } from "./novice-browser-check.mjs";
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
@@ -290,6 +291,7 @@ try {
   for (const issue of issues)
     console.error(issue.type, issue.from, issue.href || issue.error);
   if (issues.length) process.exitCode = 1;
+  await checkNovice(context, base);
 } finally {
   await browser?.close();
   await server?.close();

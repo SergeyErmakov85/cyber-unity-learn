@@ -20,72 +20,23 @@ import { Link } from "react-router-dom";
 import { getLevelCompletionPercent, getProgress } from "@/lib/gamification";
 import LabPracticeSection from "@/components/LabPracticeSection";
 import { MONETIZATION_ENABLED } from "@/config/monetization";
+import { LEARNING_MAP, getLearningMapStats } from "@/content/learningMap";
 
-const levels = [
-  {
-    title: "Новичок",
-    tag: "FREE",
-    tagColor: "bg-green-500/20 text-green-400 border-green-500/30",
-    accentColor: "green",
-    weeks: 6,
-    lessonsCount: 7,
-    projectsCount: 1,
-    status: "in_progress" as const,
-    locked: false,
-    lessons: [
-      { title: "Что такое обучение с подкреплением?", type: "lesson", path: "/courses/1-1" },
-      { title: "Установка окружения: PyTorch + Unity ML-Agents", type: "lesson", path: "/courses/1-2" },
-      { title: "Марковские процессы принятия решений (MDP)", type: "lesson", path: "/courses/1-3" },
-      { title: "Q-Learning: табличный метод", type: "lesson", path: "/courses/1-4" },
-      { title: "CartPole — твой первый RL-агент", type: "lesson", path: "/courses/1-5" },
-      { title: "DQN с нуля на PyTorch", type: "lesson", path: "/courses/1-6" },
-      { title: "Exploration vs Exploitation", type: "lesson", path: "/courses/1-7" },
-      { title: 'Проект-1: "Баланс в 3D"', type: "project", path: "/courses/project-1" },
-    ],
-  },
-  {
-    title: "Средний",
-    tag: "PRO",
-    tagColor: "bg-secondary/20 text-secondary border-secondary/30",
-    accentColor: "purple",
-    weeks: 6,
-    lessonsCount: 6,
-    projectsCount: 2,
-    status: "locked" as const,
-    locked: true,
-    lessons: [
-      { title: "Policy Gradient и теорема градиента", type: "lesson", path: "/courses/2-1" },
-      { title: "PPO — реализация с нуля", type: "lesson", path: "/courses/2-2" },
-      { title: "Непрерывные действия и Actor-Critic", type: "lesson", path: "/courses/2-3" },
-      { title: "Reward Shaping", type: "lesson", path: "/courses/2-4" },
-      { title: "Параллельные среды", type: "lesson", path: "/courses/2-5" },
-      { title: "TensorBoard и W&B", type: "lesson", path: "/courses/2-6" },
-      { title: "Проект: 3D-охотник", type: "project", path: "/courses/project-2" },
-      { title: "Проект: Гоночный агент", type: "project", path: "/courses/project-3" },
-    ],
-  },
-  {
-    title: "Продвинутый",
-    tag: "PRO",
-    tagColor: "bg-orange-500/20 text-orange-400 border-orange-500/30",
-    accentColor: "orange",
-    weeks: 8,
-    lessonsCount: 7,
-    projectsCount: 1,
-    status: "locked" as const,
-    locked: true,
-    lessons: [
-      { title: "SAC — Soft Actor-Critic", type: "lesson", path: "/courses/3-1" },
-      { title: "MA-POCA и Self-Play", type: "lesson", path: "/courses/3-2" },
-      { title: "Curriculum Learning", type: "lesson", path: "/courses/3-3" },
-      { title: "Имитационное обучение (GAIL)", type: "lesson", path: "/courses/3-4" },
-      { title: "Деплой модели: ONNX", type: "lesson", path: "/courses/3-5" },
-      { title: "Оптимизация гиперпараметров", type: "lesson", path: "/courses/3-6" },
-      { title: "Архитектуры нейросетей", type: "lesson", path: "/courses/3-7" },
-      
-    ],
-  },
-];
+function countLabel(n: number, forms: [string, string, string]) {
+  const form = new Intl.PluralRules("ru").select(n);
+  return `${n} ${forms[form === "one" ? 0 : form === "few" ? 1 : 2]}`;
+}
+
+const levels = LEARNING_MAP.map((stage, index) => ({
+  ...stage,
+  tagColor: ["bg-primary/10 text-primary border-primary/30", "bg-secondary/20 text-secondary border-secondary/30",
+    "bg-accent/10 text-accent border-accent/30"][index],
+  accentColor: ["green", "purple", "orange"][index],
+  lessonsCount: stage.lessons.filter(item => item.type === "lesson").length,
+  projectsCount: stage.lessons.filter(item => item.type === "project").length,
+  locked: stage.tag === "PRO",
+}));
+const { stages, totalLessons, totalProjects, totalWeeks } = getLearningMapStats();
 
 const accentStyles: Record<string, { border: string; glow: string; line: string; dot: string; icon: string }> = {
   green: {
@@ -119,7 +70,7 @@ const statusLabels: Record<string, { label: string; icon: React.ReactNode }> = {
 
 const Courses = () => {
   const { isAdmin } = useUserRole();
-  const [openLevel, setOpenLevel] = useState<number | null>(null);
+  const [openLevel, setOpenLevel] = useState<number | null>(0);
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -129,9 +80,9 @@ const Courses = () => {
   }, []);
 
   const userProgress = getProgress();
-  const totalItems = 20 + 4; // 20 уроков + 4 проекта
-  const completedTotal =
-    userProgress.completedLessons.length + userProgress.completedProjects.length;
+  const totalItems = totalLessons + totalProjects;
+  const completed = new Set([...userProgress.completedLessons, ...userProgress.completedProjects]);
+  const completedTotal = levels.flatMap(level => level.lessons).filter(item => completed.has(item.path)).length;
   const progress = Math.min(100, Math.round((completedTotal / totalItems) * 100));
 
   return (
@@ -178,7 +129,7 @@ const Courses = () => {
             <span className="bg-gradient-neon bg-clip-text text-transparent">Карта обучения</span>
           </h1>
           <p className="text-muted-foreground text-lg">
-            3 уровня · 20 уроков · 4 проекта · ~20 недель
+            {countLabel(stages, ["уровень", "уровня", "уровней"])} · {countLabel(totalLessons, ["урок", "урока", "уроков"])} · {countLabel(totalProjects, ["проект", "проекта", "проектов"])} · ~{countLabel(totalWeeks, ["неделя", "недели", "недель"])}
           </p>
         </div>
 
@@ -201,7 +152,8 @@ const Courses = () => {
               // Монетизация выключена — уровни открыты всем; админ обходит замки всегда.
               const isLocked = MONETIZATION_ENABLED && !isAdmin && level.locked;
               const styles = accentStyles[level.accentColor];
-              const status = !isLocked && level.status === "locked" ? statusLabels["in_progress"] : statusLabels[level.status];
+              const percent = getLevelCompletionPercent(index);
+              const status = isLocked ? statusLabels.locked : percent === 100 ? statusLabels.completed : statusLabels.in_progress;
               const isOpen = openLevel === index;
 
               return (
@@ -215,7 +167,7 @@ const Courses = () => {
                   {index < levels.length - 1 && (
                     <div
                       className={`absolute left-[1.45rem] top-10 w-0.5 h-[calc(100%+2rem)] ${
-                        (level.status as string) === "completed" ? styles.line : "bg-border"
+                        percent === 100 ? styles.line : "bg-border"
                       }`}
                     />
                   )}
@@ -244,21 +196,22 @@ const Courses = () => {
                               <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
                                 <span className="flex items-center gap-1">
                                   <BookOpen className="w-3.5 h-3.5" />
-                                  {level.lessonsCount} уроков
+                                  {countLabel(level.lessonsCount, ["урок", "урока", "уроков"])}
                                 </span>
-                                <span className="flex items-center gap-1">
+                                {level.projectsCount > 0 && <span className="flex items-center gap-1">
                                   <FolderKanban className="w-3.5 h-3.5" />
-                                  {level.projectsCount} проект{level.projectsCount > 1 ? "а" : ""}
-                                </span>
+                                  {countLabel(level.projectsCount, ["проект", "проекта", "проектов"])}
+                                </span>}
                                 <span className="flex items-center gap-1">
                                   <Clock className="w-3.5 h-3.5" />~{level.weeks} недель
                                 </span>
                               </div>
 
+                              {index === 0 && <p className="text-sm leading-relaxed text-muted-foreground">{level.description}</p>}
                               {/* Level progress bar */}
                               <div className="space-y-1">
-                                <Progress value={getLevelCompletionPercent(index)} className="h-1.5 bg-muted" />
-                                <p className="text-xs text-muted-foreground">{getLevelCompletionPercent(index)}% завершено</p>
+                                <Progress value={percent} className="h-1.5 bg-muted" />
+                                <p className="text-xs text-muted-foreground">{percent}% завершено</p>
                               </div>
 
                               <div className={`flex items-center gap-1.5 text-xs font-medium ${styles.icon}`}>
@@ -294,10 +247,12 @@ const Courses = () => {
                             >
                               {isLocked ? (
                                 <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+                              ) : completed.has(lesson.path) ? (
+                                <CheckCircle2 aria-label="Завершено" className="w-3.5 h-3.5 flex-shrink-0 text-primary" />
                               ) : (
                                 <Circle className="w-3.5 h-3.5 flex-shrink-0" />
                               )}
-                              <span>{lesson.title}</span>
+                              <span className="min-w-0 [overflow-wrap:anywhere]">{lesson.type === "lesson" && `${lesson.id.replace("-", ".")} · `}{lesson.title}</span>
                               {lesson.type === "project" && (
                                 <span className={`text-xs px-1.5 py-0.5 rounded border ${level.tagColor} ml-auto`}>
                                   Проект
@@ -323,7 +278,7 @@ const Courses = () => {
         {/* CTA */}
         <div className="text-center mt-16">
           <Button variant="cyber" size="lg" asChild>
-            <Link to="/courses/1-1">Начать обучение</Link>
+            <Link to={levels[0].lessons[0].path}>Начать обучение</Link>
           </Button>
         </div>
       {/* Практика: собранная среда лаборатории для этой темы. */}
