@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 // TODO: прогресс (XP/бейджи/уроки) сейчас живёт в localStorage (rl_platform_progress).
 // Миграция в Supabase-таблицу — отдельная большая задача (синхронизация между устройствами).
 import { getProgress, ALL_BADGES, getLevel, getLevelProgress, getLevelCompletionPercent } from "@/lib/gamification";
-import { LEARNING_MAP } from "@/content/learningMap";
+import { isLearningStep, LEARNING_MAP } from "@/content/learningMap";
 import { User, Camera, BookOpen, Trophy, Settings, Lock, Trash2, Save, ArrowRight, Download, KeyRound } from "lucide-react";
 import Navbar from "@/components/landing/Navbar";
 
@@ -57,16 +57,17 @@ const Dashboard = () => {
   // смена пароля им недоступна, чтобы не создавать «полу-парольные» аккаунты.
   const canChangePassword = signInProvider === "email";
 
-  // Уроки берутся из канонического LEARNING_MAP (проекты в прогресс уроков не входят)
+  // Учитываем и итоговое занятие первого раздела.
   const allLessonPaths = useMemo(
-    () => LEARNING_MAP.flatMap((s) => s.lessons.filter((l) => l.type === "lesson").map((l) => l.path)),
+    () => LEARNING_MAP.flatMap((s) => s.lessons.filter(isLearningStep).map((l) => l.path)),
     [],
   );
 
   // Gamification (localStorage)
   const progress = getProgress();
   const totalLessons = allLessonPaths.length;
-  const completedLessons = progress.completedLessons.filter((p) => allLessonPaths.includes(p)).length;
+  const finished = new Set([...progress.completedLessons, ...progress.completedProjects]);
+  const completedLessons = allLessonPaths.filter(path => finished.has(path)).length;
   const overallPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
   const level = getLevel(progress.xp);
   const levelProgress = getLevelProgress(progress.xp);
@@ -77,7 +78,7 @@ const Dashboard = () => {
   };
 
   const getCurrentCourse = () => {
-    const firstUncompleted = allLessonPaths.find((p) => !progress.completedLessons.includes(p));
+    const firstUncompleted = allLessonPaths.find((p) => !finished.has(p));
     if (!firstUncompleted) return { name: "Все курсы пройдены! 🎉", path: "/courses" };
     return { name: stageNameForPath(firstUncompleted), path: firstUncompleted };
   };
@@ -259,11 +260,11 @@ const Dashboard = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="text-center p-4 rounded-lg bg-primary/5 border border-primary/10">
                   <div className="text-2xl font-bold text-primary">{completedLessons}</div>
-                  <div className="text-xs text-muted-foreground">Уроков пройдено</div>
+                  <div className="text-xs text-muted-foreground">Занятий пройдено</div>
                 </div>
                 <div className="text-center p-4 rounded-lg bg-primary/5 border border-primary/10">
                   <div className="text-2xl font-bold text-primary">{totalLessons}</div>
-                  <div className="text-xs text-muted-foreground">Всего уроков</div>
+                  <div className="text-xs text-muted-foreground">Всего занятий</div>
                 </div>
                 <div className="text-center p-4 rounded-lg bg-primary/5 border border-primary/10">
                   <div className="text-2xl font-bold text-primary">{progress.xp}</div>

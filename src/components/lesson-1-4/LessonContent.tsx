@@ -6,7 +6,7 @@ import code from "@/content/novice/code/q_learning_frozen_lake.py?raw";
 
 export const SECTIONS: NoviceSection[] = [
   { id: "q-table", label: "Что хранит Q-таблица", content: <>
-    <p>В RoomBot мы могли заранее спросить о всех исходах действия. Здесь доступен только сделанный шаг. Как агент узнает, что первый ход полезен, если награду выдадут через несколько ходов?</p>
+    <p>В RoomBot мы могли заранее узнать обо всех исходах действия. Здесь доступен только сделанный шаг. Как агент узнает, что первый ход полезен, если награду выдадут через несколько ходов?</p>
     <p>В <strong>FrozenLake 4×4</strong> агент идёт от старта к цели, избегая прорубей. Состояние — номер клетки от 0 до 15, действия — влево (0), вниз (1), вправо (2), вверх (3). Цель даёт +1, остальные переходы 0; цель и прорубь завершают эпизод.</p>
     <p>Строки <strong>Q-таблицы</strong> соответствуют 16 клеткам, столбцы — четырём действиям. Ячейка оценивает будущую награду за выбор действия. В примере <code>is_slippery=False</code>: действие выполняется без скольжения.</p>
     <p>Это <strong>value-based метод</strong>: обучаем Q-оценки, а действие выбираем по ним. Вспомнить различия можно в <CrossLinkToLesson lessonId="1-3" lessonPath="/courses/1-3#value-vs-policy" lessonTitle="Value-based и policy-based на примере RoomBot" lessonLevel={1}>разделе урока 1.3</CrossLinkToLesson>.</p>
@@ -22,7 +22,7 @@ export const SECTIONS: NoviceSection[] = [
       <Math display>{String.raw`\enfOp{Q}(13,2) \leftarrow 0 + \enfPar{0{,}8} (0 + \enfPar{0{,}95} \cdot 0{,}8 - 0) = 0{,}608`}</Math>
       <p>Так при повторных проходах информация о цели распространяется к старту. В одной попытке предыдущая пара сама не пересчитывается.</p>
     </details>
-    <p><code>terminated</code> — настоящий конец задачи: будущую ценность обнуляем. <code>truncated</code> — остановка по лимиту шагов: завершаем цикл, сохраняя будущую оценку. <HubLink to="/math-rl/module-5" anchor="глава-5" fromPath="/courses/1-4" fromAnchor="q-update">Подробности уравнения Беллмана</HubLink>.</p>
+    <p><code>terminated</code> — настоящий конец задачи: будущую ценность обнуляем. <code>truncated</code> — остановка по лимиту шагов: завершаем цикл, сохраняя будущую оценку, если нет одновременного <code>terminated</code>. См. <a className="text-primary underline" href="https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/" target="_blank" rel="noopener noreferrer">разбор лимита в Gymnasium</a>. <HubLink to="/math-rl/module-5" anchor="глава-5" fromPath="/courses/1-4" fromAnchor="q-update">Подробности уравнения Беллмана</HubLink>.</p>
   </> },
   { id: "code", label: "Обучить и проверить", content: <>
     <p>Скачайте файл в <code>rl-course</code>. Найдите <code>env.reset()</code> для старта попытки и <code>env.step(action)</code> для шага. Последний возвращает следующую клетку, награду, два признака завершения и служебную информацию.</p>

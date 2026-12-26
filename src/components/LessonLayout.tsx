@@ -235,6 +235,7 @@ const LessonLayout = ({
 
   const levelLabel = level === 1 ? "Уровень 1" : level === 2 ? "Уровень 2" : "Уровень 3";
   const pageLabel = lessonId === "project-1" ? "Проект 1" : `Урок ${lessonNumber}`;
+  const pageTitle = lessonId === "project-1" ? lessonTitle : `${pageLabel}. ${lessonTitle}`;
   const breadcrumbItems = [
     { label: "Курсы", href: "/courses" },
     { label: levelLabel, href: "/courses" },
@@ -260,14 +261,14 @@ const LessonLayout = ({
   return (
     <div className="min-h-screen bg-background">
       <SEOHead
-        title={`${pageLabel}: ${lessonTitle} | RL Platform`}
+        title={`${pageTitle} | RL Platform`}
         description={`${lessonTitle}. Практический урок по Reinforcement Learning с примерами кода на PyTorch.`}
         path={location.pathname}
         type="article"
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "LearningResource",
-          name: `${pageLabel}: ${lessonTitle}`,
+          name: pageTitle,
           headline: lessonTitle,
           educationalLevel: level ? `Уровень ${level}` : undefined,
           learningResourceType: "Lesson",
@@ -301,11 +302,11 @@ const LessonLayout = ({
           {/* Mobile sidebar trigger */}
           <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
             <SheetTrigger asChild className="lg:hidden">
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
+              <Button variant="ghost" size="icon" aria-label="Открыть содержание курса" className="h-8 w-8 text-muted-foreground hover:text-primary">
                 <Menu className="w-4 h-4" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 bg-background/95 backdrop-blur-xl border-r border-primary/30 p-4 pt-8">
+            <SheetContent side="left" className="w-72 overflow-y-auto bg-background/95 backdrop-blur-xl border-r border-primary/30 p-4 pt-8">
               <h2 className="text-sm font-semibold text-foreground mb-4 px-3">Содержание курса</h2>
               <SidebarContent currentPath={location.pathname} />
             </SheetContent>
@@ -382,7 +383,7 @@ const LessonLayout = ({
             </div>
             <h1 className="text-3xl md:text-4xl font-bold text-foreground">
               <span className="text-muted-foreground font-normal text-2xl md:text-3xl">
-                {lessonNumber}.{" "}
+                {lessonId !== "project-1" && `${lessonNumber}. `}
               </span>
               {isLevel2 ? (
                 <span className="bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
@@ -493,7 +494,7 @@ const LessonLayout = ({
                                   to={link.textbookRoute}
                                   fromPath={link.lessonPath}
                                   fromAnchor="deep-dive"
-                                  fromLabel={`Урок ${lessonNumber}. ${lessonTitle}`}
+                                  fromLabel={pageTitle}
                                 >
                                   Полная лекция →
                                 </HubLink>

@@ -12,6 +12,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 CODE = ROOT / "src/content/novice/code"
 os.environ["MPLBACKEND"] = "Agg"
+os.environ["PYTHONUTF8"] = "1"
 
 
 def module(name):
@@ -75,6 +76,12 @@ class E04Test(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.check.inspect_run(self.run_dir)
 
+    def test_last_eval_required(self):
+        self.metrics["eval_history"].pop()
+        self.write_run()
+        with self.assertRaises(ValueError):
+            self.check.inspect_run(self.run_dir)
+
     def test_inference_limits(self):
         for changes in (dict(mean_reward=79.9), dict(episodes=19), dict(timed_out=True),
                         dict(mean_reward=float("nan")), dict(mean_reward=101)):
@@ -87,7 +94,6 @@ class CourseTest(unittest.TestCase):
     def test_exercises(self):
         import numpy as np
         with TemporaryDirectory() as work:
-            self.addCleanup(os.chdir, Path.cwd())
             before = Path.cwd()
             try:
                 os.chdir(work)
@@ -95,7 +101,7 @@ class CourseTest(unittest.TestCase):
                 ns = {"__name__": "__main__"}
                 for cell in notebook["cells"]:
                     if cell["cell_type"] == "code":
-                        exec("".join(cell["source"]), ns)
+                        exec(compile("".join(cell["source"]), cell["id"], "exec"), ns)
                 self.assertGreater(ns["V"][(0, 0)], ns["random_V"][(0, 0)])
                 self.assertAlmostEqual(ns["V"][(0, 0)], ns["V_pi"][(0, 0)], places=6)
                 room = module("room_bot")
@@ -105,11 +111,12 @@ class CourseTest(unittest.TestCase):
                 self.assertLess(v, ns["V"][(0, 0)])
 
                 def example(name, *args):
-                    subprocess.run([sys.executable, str(CODE / f"{name}.py"), *args], check=True)
+                    return subprocess.run([sys.executable, str(CODE / f"{name}.py"), *args],
+                                          check=True, stdout=subprocess.PIPE).stdout.decode("utf-8")
 
                 example("check_setup")
                 example("q_learning_frozen_lake", "--episodes", "100")
-                example("q_learning_frozen_lake")
+                self.assertIn("Успехов: 100/100", example("q_learning_frozen_lake"))
                 for count in (100, 2000):
                     self.assertEqual(np.load(f"frozen_lake_q_{count}.npy").shape, (16, 4))
                 example("bandits")

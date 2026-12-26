@@ -69,7 +69,7 @@ export default function NoviceLesson({ lessonId, duration, goal, sections, quest
   const lesson = lessons[index];
   const previous = lessons[index - 1];
   const next = lessons[index + 1];
-  const number = lesson.type === "project" ? "П1" : lesson.id.replace("-", ".");
+  const number = lesson.type === "project" ? "1" : lesson.id.replace("-", ".");
   const contextId = lesson.type === "project" ? lesson.slug : lessonId;
   const steps = LEARNING_MAP[0].lessons;
   const project = lesson.type === "project";

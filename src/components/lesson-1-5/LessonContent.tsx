@@ -4,7 +4,7 @@ import code from "@/content/novice/code/cartpole_random.py?raw";
 
 export const SECTIONS: NoviceSection[] = [
   { id: "cartpole", label: "Что нужно знать о CartPole", content: <>
-    <p>На тележке стоит шест. Агент толкает тележку влево или вправо, чтобы шест оставался вертикальным.</p>
+    <p>В задаче <a href="https://gymnasium.farama.org/environments/classic_control/cart_pole/" className="text-primary underline" target="_blank" rel="noopener noreferrer">CartPole-v1</a> на тележке стоит шест. Агент толкает тележку влево или вправо, чтобы шест оставался вертикальным.</p>
     <ul><li><strong>Наблюдение:</strong> четыре числа — позиция и скорость тележки, угол и угловая скорость шеста.</li>
       <li><strong>Действия:</strong> 0 — влево, 1 — вправо.</li>
       <li><strong>Награда:</strong> +1 за каждый шаг. В <code>CartPole-v1</code> максимум 500 за эпизод.</li>

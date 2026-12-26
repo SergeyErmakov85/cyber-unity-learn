@@ -6,20 +6,20 @@ import { LAB_REPO, NOVICE_LAB_REF } from "@/content/labEnvironments";
 
 export const SECTIONS: NoviceSection[] = [
   { id: "requirements", label: "Что устанавливаем", content: <>
-    <p>Выполните сначала шаги 1 и 2, затем проверьте Python. Этого достаточно для занятий 1.3–1.7. На компьютере для итогового проекта выполните ещё шаг 3 и проверку с флагом <code>--unity</code>. Закладывайте дополнительное время на загрузку редактора и первый импорт.</p>
+    <p>Сначала выполните шаги 1 и 2, затем проверьте Python. Этого достаточно для занятий 1.3–1.7. На компьютере для итогового проекта выполните ещё шаг 3 и проверку с флагом <code>--unity</code>. Закладывайте дополнительное время на загрузку редактора и первый импорт.</p>
     <p>Для Python-заданий нужны conda, Python 3.10.12, PyTorch 2.2.1, NumPy, Gymnasium и Matplotlib. Для итогового проекта — Unity и библиотека ML-Agents. <strong>GPU для начальных заданий не требуется.</strong></p>
     <p>Python-примеры можно выполнять в Windows, macOS или Linux. Готовые скрипты сборки и проверки проекта E04 рассчитаны на <strong>Windows x64</strong>; для него используем эту платформу. Для проекта также понадобятся Git с Git LFS, место для редактора и сборки и доступ к интернету при установке. Если работаете на другой ОС, заранее выберите Windows-компьютер для финала.</p>
-    <p>Зафиксированная связка проекта: Python <strong>3.10.12</strong>, PyTorch <strong>2.2.1</strong>, Python-пакеты ML-Agents из <strong>release_23_tag</strong>, NumPy <strong>1.23.5</strong>. Unity берём версии <strong>6000.5.4f1</strong> из файла версии лаборатории; её пакеты уже записаны в проекте.</p>
+    <p>Зафиксированная связка проекта: Python <strong>3.10.12</strong>, <a className="text-primary underline" target="_blank" rel="noopener noreferrer" href="https://docs.pytorch.org/get-started/previous-versions/">PyTorch</a> <strong>2.2.1</strong>, Python-пакеты ML-Agents из <strong>release_23_tag</strong>, NumPy <strong>1.23.5</strong>. Unity берём версии <strong>6000.5.4f1</strong> из файла версии лаборатории; её пакеты уже записаны в проекте.</p>
   </> },
   { id: "conda-env", label: "1. Создать среду", content: <>
-    <p>Установите <a href="https://www.anaconda.com/download" target="_blank" rel="noopener noreferrer" className="text-primary underline">Anaconda</a> для своей ОС. В Windows откройте <strong>Anaconda Prompt</strong>, в macOS/Linux — терминал с доступной командой <code>conda</code>. Для проекта установите Git с <a href="https://git-scm.com/downloads" target="_blank" rel="noopener noreferrer" className="text-primary underline">официальной страницы</a>.</p>
+    <p>Установите <a href="https://www.anaconda.com/download" target="_blank" rel="noopener noreferrer" className="text-primary underline">Anaconda</a> для своей ОС. В Windows откройте <strong>Anaconda Prompt</strong>, в macOS/Linux — терминал с доступной командой <code>conda</code>. Для проекта установите Git с <a href="https://git-scm.com/install/" target="_blank" rel="noopener noreferrer" className="text-primary underline">официальной страницы</a>.</p>
     <CyberCodeBlock language="pseudo" filename="Терминал">{`conda create -n mlagents python=3.10.12 -y
 conda activate mlagents
 python --version
 python -m pip install --upgrade pip
 mkdir rl-course
 cd rl-course`}</CyberCodeBlock>
-    <p>Ожидается <code>Python 3.10.12</code>. Все следующие команды выполняйте в этой среде. В новом терминале снова вводите <code>conda activate mlagents</code> и переходите в <code>rl-course</code>. Все файлы Python сохраняйте в эту папку. Команды терминала и код Python выполняются в разных местах.</p>
+    <p>Ожидается <code>Python 3.10.12</code>. Все следующие команды выполняйте в этой среде. В новом терминале снова вводите <code>conda activate mlagents</code> и переходите в <code>rl-course</code>. Все файлы Python сохраняйте в эту папку. Если файл попал в «Загрузки», перенесите его в <code>rl-course</code> и проверьте расширение <code>.py</code>.</p>
   </> },
   { id: "pytorch", label: "2. Установить Python-пакеты", content: <>
     <p>Сначала установите PyTorch для своей платформы:</p>
@@ -40,7 +40,7 @@ python -m pip check`}</CyberCodeBlock>
     <p>Сверьте версии с файлом зависимостей. В строке CartPole должны появиться форма <code>(4,)</code> и два действия, ниже — тензор из четырёх чисел. Так проверяем, что наблюдение среды можно передать в PyTorch. <code>CUDA False</code> на CPU ожидаемо.</p>
   </> },
   { id: "unity", label: "3. Подготовить Unity для проекта", content: <>
-    <p>На Windows установите <a href="https://unity.com/download" target="_blank" rel="noopener noreferrer" className="text-primary underline">Unity Hub</a> и редактор <strong>6000.5.4f1</strong> с поддержкой сборки Windows. Скрипт лаборатории ищет редактор в <code>C:/Program Files/Unity/Hub/Editor/6000.5.4f1/Editor</code>. Если версия отсутствует в списке Hub, откройте <a className="text-primary underline" target="_blank" rel="noopener noreferrer" href="https://unity.com/releases/editor/archive">архив Unity</a>.</p>
+    <p>На Windows установите <a href="https://docs.unity.com/en-us/hub/install-hub-win-mac" target="_blank" rel="noopener noreferrer" className="text-primary underline">Unity Hub</a> и <a href="https://unity.com/releases/editor/whats-new/6000.5.4f1" target="_blank" rel="noopener noreferrer" className="text-primary underline">редактор 6000.5.4f1</a> с поддержкой сборки Windows. Скрипт лаборатории ищет редактор в <code>C:/Program Files/Unity/Hub/Editor/6000.5.4f1/Editor</code>. Если версия отсутствует в списке Hub, откройте <a className="text-primary underline" target="_blank" rel="noopener noreferrer" href="https://unity.com/releases/editor/archive">архив Unity</a>.</p>
     <p>Проверьте Git и <a className="text-primary underline" target="_blank" rel="noopener noreferrer" href="https://git-lfs.com/">Git LFS</a>. Установите мост между Python и Unity из Release 23. Команды выполняйте по одной в Anaconda Prompt из <code>rl-course</code>.</p>
     <CyberCodeBlock language="pseudo" filename="Anaconda Prompt">{`git --version
 git lfs version

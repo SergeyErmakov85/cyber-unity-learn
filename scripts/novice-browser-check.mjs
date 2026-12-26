@@ -22,10 +22,16 @@ export async function checkNovice(context, base) {
       await note.waitFor();
       assert.match(await page.locator("#intro").innerText(), new RegExp(`Занятие ${index + 1} из 8`));
       assert.equal(await page.locator("#quiz").count(), 1);
-      for (const width of [1440, 820, 390]) {
+      for (const width of [1440, 1280, 820, 390]) {
         await page.setViewportSize({ width, height: 900 });
         const overflow = await page.evaluate(() =>
           document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        const sidebar = await page.locator('aside[aria-label="Содержание урока"]').boundingBox();
+        if (sidebar) {
+          assert.ok(sidebar.x + sidebar.width <= width, `Оглавление выходит за край, ${path}, ${width}px`);
+          const article = await page.locator("article").first().boundingBox();
+          assert.ok(sidebar.x >= article.x + article.width, `Оглавление закрывает текст, ${path}`);
+        }
         assert.ok(overflow <= 1, `${path}, ширина ${width}, выход за край на ${overflow}px`);
       }
       if (index === 0) {
@@ -55,11 +61,16 @@ export async function checkNovice(context, base) {
       for (let i = 0; i < count; i += 3) await answers.nth(i).click();
       await quiz.getByRole("button", { name: "Проверить ответы" }).click();
       assert.equal(await quiz.getByText("Пояснение:", { exact: true }).count(), count / 3);
+      const result = (await quiz.getByRole("status").innerText()).match(/Результат: (\d+)\/(\d+)/);
+      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rl_platform_progress")));
+      assert.equal(saved.completedQuizzes[path], Math.round(100 * Number(result[1]) / Number(result[2])));
       questions += count / 3;
       if (index === paths.length - 1) {
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         const project = page.getByRole("button", { name: "Я проверил модель в Unity" });
         await project.waitFor();
+        const pendingState = await page.evaluate(() => JSON.parse(localStorage.getItem("rl_platform_progress")));
+        assert.ok(!pendingState.completedProjects.includes(path) && !pendingState.completedLessons.includes(path));
         const pending = page.waitForEvent("download");
         await page.getByRole("button", { name: /Скачать журнал/ }).click();
         const download = await pending;
@@ -69,11 +80,13 @@ export async function checkNovice(context, base) {
         await page.reload();
         await page.getByRole("button", { name: "Проект выполнен" }).waitFor();
         assert.equal(await note.inputValue(), "Опыт №8");
+        const after = await page.evaluate(() => JSON.parse(localStorage.getItem("rl_platform_progress")));
+        assert.ok(after.completedProjects.includes(path) && !after.completedLessons.includes(path));
       }
     }
     assert.equal(examples.size, 8);
     assert.deepEqual(errors, []);
-    console.log(`Начальный раздел: ${paths.length} страниц, 3 ширины, ${questions} вопросов, ${examples.size} Python-файлов, маршруты, журнал и сдача проекта.`);
+    console.log(`Начальный раздел: ${paths.length} страниц, 4 ширины, вопросов — ${questions}, ${examples.size} Python-файлов, маршруты, журнал и сдача проекта.`);
   } finally {
     await page.close();
   }

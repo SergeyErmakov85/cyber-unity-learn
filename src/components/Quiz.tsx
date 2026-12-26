@@ -33,12 +33,11 @@ const Quiz = ({ title = "Проверь себя", questions, lessonPath, nextLe
 
   const score = questions.filter((q, i) => answers[i] === q.correctIndex).length;
   const allAnswered = questions.every((_, i) => answers[i] !== undefined && answers[i] !== null);
-  const perfect = score === questions.length;
 
   const handleSubmit = () => {
     setSubmitted(true);
     if (lessonPath) {
-      const result = completeQuiz(lessonPath, perfect);
+      const result = completeQuiz(lessonPath, Math.round(100 * score / questions.length));
       setXpGained(result.xp);
     }
   };

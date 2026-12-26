@@ -20,7 +20,7 @@ import { Link } from "react-router-dom";
 import { getLevelCompletionPercent, getProgress } from "@/lib/gamification";
 import LabPracticeSection from "@/components/LabPracticeSection";
 import { MONETIZATION_ENABLED } from "@/config/monetization";
-import { LEARNING_MAP, getLearningMapStats } from "@/content/learningMap";
+import { LEARNING_MAP, getLearningMapStats, isLearningStep } from "@/content/learningMap";
 
 function countLabel(n: number, forms: [string, string, string]) {
   const form = new Intl.PluralRules("ru").select(n);
@@ -80,10 +80,10 @@ const Courses = () => {
   }, []);
 
   const userProgress = getProgress();
-  const totalItems = totalLessons + totalProjects;
+  const steps = levels.flatMap(level => level.lessons).filter(isLearningStep);
   const completed = new Set([...userProgress.completedLessons, ...userProgress.completedProjects]);
-  const completedTotal = levels.flatMap(level => level.lessons).filter(item => completed.has(item.path)).length;
-  const progress = Math.min(100, Math.round((completedTotal / totalItems) * 100));
+  const completedTotal = steps.filter(item => completed.has(item.path)).length;
+  const progress = Math.min(100, Math.round((completedTotal / steps.length) * 100));
 
   return (
     <div className="min-h-screen bg-background">
@@ -136,7 +136,7 @@ const Courses = () => {
         {/* Progress Bar */}
         <div className="mb-12 space-y-2">
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Общий прогресс</span>
+            <span className="text-muted-foreground">Основные занятия · {completedTotal} из {steps.length}</span>
             <span className="text-primary font-semibold">{progress}%</span>
           </div>
           <Progress value={progress} className="h-3 bg-muted" />

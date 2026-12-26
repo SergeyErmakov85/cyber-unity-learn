@@ -1,13 +1,13 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { LEARNING_MAP } from "@/content/learningMap";
+import { isLearningStep, LEARNING_MAP } from "@/content/learningMap";
 import { markLessonComplete } from "@/lib/gamification";
 import { SEQUENTIAL_LESSON_LOCK } from "@/config/lessonAccess";
 
 const STORAGE_KEY = "rl-platform-completed-lessons";
 
-// All lesson slugs in sequential order (lessons only — projects aren't sequentially gated)
+// Порядок подсветки согласован с рекомендацией в личном кабинете.
 const ALL_SLUGS = LEARNING_MAP.flatMap((s) =>
-  s.lessons.filter((l) => l.type === "lesson").map((l) => l.slug),
+  s.lessons.filter(isLearningStep).map((l) => l.slug),
 );
 
 // slug -> /courses/<id> for cross-syncing with gamification store

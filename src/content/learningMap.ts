@@ -75,7 +75,7 @@ export const LEARNING_MAP: Stage[] = [
           prompt: "Для трёх методов запишите награду и долю лучших действий. Объясните крайние значения epsilon и выбор действий при проверке PPO.",
         },
       },
-      { id: "p-1", slug: "project-1", title: 'Проект-1: "Баланс в 3D"', type: "project", path: "/courses/project-1", contextLinks: linksFor("project-1"),
+      { id: "p-1", slug: "project-1", title: "Проект 1. Баланс в 3D", type: "project", path: "/courses/project-1", contextLinks: linksFor("project-1"),
         practice: {
           start: "Нужны Windows x64, редактор Unity и лаборатория из 1.2. Используйте тот же порядок проверки, что и для DQN.",
           prompt: "Имя полного прогона, seed, средние награды Python и Unity, их отношение и число эпизодов. Как агент управляет шаром и что подтверждает запуск ONNX?",
@@ -121,6 +121,11 @@ export const LEARNING_MAP: Stage[] = [
     ],
   },
 ];
+
+/** Первый проект завершает обязательный маршрут новичка. Остальные проекты остаются дополнительными. */
+export function isLearningStep(lesson: Lesson) {
+  return lesson.type === "lesson" || lesson.id === "p-1";
+}
 
 /** Total stats for the learning map */
 export function getLearningMapStats() {
