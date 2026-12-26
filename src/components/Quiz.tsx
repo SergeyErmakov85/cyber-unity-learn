@@ -33,12 +33,11 @@ const Quiz = ({ title = "Проверь себя", questions, lessonPath, nextLe
 
   const score = questions.filter((q, i) => answers[i] === q.correctIndex).length;
   const allAnswered = questions.every((_, i) => answers[i] !== undefined && answers[i] !== null);
-  const perfect = score === questions.length;
 
   const handleSubmit = () => {
     setSubmitted(true);
     if (lessonPath) {
-      const result = completeQuiz(lessonPath, perfect);
+      const result = completeQuiz(lessonPath, Math.round(100 * score / questions.length));
       setXpGained(result.xp);
     }
   };
@@ -51,22 +50,16 @@ const Quiz = ({ title = "Проверь себя", questions, lessonPath, nextLe
 
   return (
     <Card className="border-accent/30 mt-10">
-      <CardHeader
-        className="cursor-pointer select-none"
-        onClick={() => setIsOpen(prev => !prev)}
-      >
-        <CardTitle className="text-lg flex items-center gap-2">
-          🧠 {title}
-          <ChevronDown
-            className={`w-5 h-5 ml-auto text-muted-foreground transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
-          />
+      <CardHeader>
+        <CardTitle className="text-lg">
+          <button type="button" className="flex w-full items-center gap-2 text-left" aria-expanded={isOpen}
+            onClick={() => setIsOpen(prev => !prev)}>
+            {title}
+            <ChevronDown className={`ml-auto h-5 w-5 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+          </button>
         </CardTitle>
       </CardHeader>
-
-      <div
-        className="grid transition-[grid-template-rows] duration-300 ease-in-out"
-        style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}
-      >
+      <div hidden={!isOpen}>
         <div className="overflow-hidden">
           <CardContent className="space-y-6">
             {questions.map((q, qIdx) => (
@@ -85,6 +78,7 @@ const Quiz = ({ title = "Проверь себя", questions, lessonPath, nextLe
                     return (
                       <button
                         key={optIdx}
+                        type="button" aria-pressed={selected} disabled={submitted}
                         onClick={() => selectAnswer(qIdx, optIdx)}
                         className={`text-left p-3 rounded-lg border text-sm transition-all ${cls}`}
                       >
@@ -92,7 +86,7 @@ const Quiz = ({ title = "Проверь себя", questions, lessonPath, nextLe
                           {submitted && selected && isCorrect && <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />}
                           {submitted && selected && !isCorrect && <XCircle className="w-4 h-4 text-destructive shrink-0" />}
                           {submitted && !selected && isCorrect && <CheckCircle className="w-4 h-4 text-green-500/50 shrink-0" />}
-                          <span className="text-muted-foreground">{opt}</span>
+                          <span>{submitted && isCorrect && <span className="sr-only">Верно. </span>}{opt}</span>
                         </div>
                       </button>
                     );
@@ -112,7 +106,7 @@ const Quiz = ({ title = "Проверь себя", questions, lessonPath, nextLe
               </Button>
             ) : (
               <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 rounded-lg bg-card/80 border border-primary/20">
+                <div role="status" className="flex flex-wrap gap-3 items-center justify-between p-4 rounded-lg bg-card/80 border border-primary/20">
                   <div className="space-y-1">
                     <span className="font-semibold text-foreground">
                       Результат: {score}/{questions.length}

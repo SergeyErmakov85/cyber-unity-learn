@@ -122,13 +122,13 @@ const LessonSidebarTOC = ({ items, color = "cyan", offset = 120, title = "Сод
   };
 
   const sideClass = side === "right"
-    ? "left-[calc(50%+27rem+2.5cm)] 2xl:left-[calc(50%+18.5rem+2.5cm)]"
-    : "left-4 2xl:left-8";
+    ? "min-[1360px]:block right-[max(1rem,calc((100vw-1400px)/2+1rem))]"
+    : "xl:block left-4 2xl:left-8";
 
   return (
     <aside
       aria-label="Содержание урока"
-      className={cn("hidden xl:block fixed top-32 w-60 2xl:w-64 z-30", sideClass)}
+      className={cn("hidden fixed top-32 w-60 2xl:w-64 z-30", sideClass)}
     >
       <Card className={cn("bg-card/70 backdrop-blur-md", c.border)}>
         <CardContent className="p-4 2xl:p-5">

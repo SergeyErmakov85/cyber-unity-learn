@@ -73,6 +73,7 @@ def plot_values(V, policy, title):
     ax.set(title=title, xticks=range(GRID), yticks=range(GRID))
     fig.colorbar(image, ax=ax)
     fig.tight_layout()
+    fig.savefig(f"roombot_slip_{SLIP:g}.png", dpi=140)
     plt.show()
 
 
@@ -80,6 +81,7 @@ if __name__ == "__main__":
     V, policy, iterations = value_iteration()
     random_policy = {s: [0.25] * 4 for s in states() if not terminal(s)}
     random_V = evaluate_policy(random_policy)
+    print(f"Скольжение {SLIP:g}, шаг {STEP_REWARD:g}, дисконт {GAMMA:g}")
     print(f"Итераций: {iterations}; V*(0,0)={V[(0,0)]:.3f}")
     print(f"Случайная политика: V(0,0)={random_V[(0,0)]:.3f}")
     plot_values(V, policy, "RoomBot: ценность и выбранное действие")

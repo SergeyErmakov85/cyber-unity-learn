@@ -2,7 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Boxes, ExternalLink, FileCode2, Terminal } from "lucide-react";
 
-import { LAB_REPO, LAB_ENVS, getLabPractice, labUrl, type LabEnv } from "@/content/labEnvironments";
+import { LAB_REPO, LAB_ENVS, NOVICE_LAB_REF, getLabPractice, labUrl, type LabEnv } from "@/content/labEnvironments";
 
 /**
  * Блок «Практика: собранная среда в лаборатории».
@@ -44,10 +44,12 @@ interface LabPracticeSectionProps {
    * страницы (`/algorithms/ppo`).
    */
   contextKey: string;
+  novice?: boolean;
 }
 
-const LabPracticeSection = ({ contextKey }: LabPracticeSectionProps) => {
+const LabPracticeSection = ({ contextKey, novice }: LabPracticeSectionProps) => {
   const practice = getLabPractice(contextKey);
+  const ref = novice ? NOVICE_LAB_REF : "HEAD";
   if (practice.length === 0) return null;
 
   return (
@@ -57,9 +59,9 @@ const LabPracticeSection = ({ contextKey }: LabPracticeSectionProps) => {
         Практика: собранная среда в лаборатории
       </h2>
       <p className="mb-4 text-sm text-muted-foreground">
-        Не пересказ, а работающий код:{" "}
+        Исходный код лаборатории{" "}
         <a
-          href={LAB_REPO}
+          href={novice ? `${LAB_REPO}/tree/${ref}` : LAB_REPO}
           target="_blank"
           rel="noopener noreferrer"
           className="text-primary hover:underline"
@@ -80,7 +82,7 @@ const LabPracticeSection = ({ contextKey }: LabPracticeSectionProps) => {
               <CardContent className="space-y-3 p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <a
-                    href={labUrl(env.links[0].path)}
+                    href={labUrl(env.links[0].path, ref)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:text-primary"
@@ -112,7 +114,7 @@ const LabPracticeSection = ({ contextKey }: LabPracticeSectionProps) => {
                   {links.map((link) => (
                     <li key={link.path} className="text-sm">
                       <a
-                        href={labUrl(link.path)}
+                        href={labUrl(link.path, ref)}
                         target="_blank"
                         rel="noopener noreferrer"
                         title={link.path}
@@ -125,7 +127,7 @@ const LabPracticeSection = ({ contextKey }: LabPracticeSectionProps) => {
                   ))}
                   <li className="text-sm">
                     <a
-                      href={labUrl(env.notebook)}
+                      href={labUrl(env.notebook, ref)}
                       target="_blank"
                       rel="noopener noreferrer"
                       title={env.notebook}
@@ -137,7 +139,7 @@ const LabPracticeSection = ({ contextKey }: LabPracticeSectionProps) => {
                   </li>
                 </ul>
 
-                <div className="rounded-lg border border-border/40 bg-muted/20 p-3">
+                {!novice && <div className="rounded-lg border border-border/40 bg-muted/20 p-3">
                   <p className="mb-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Terminal className="h-3.5 w-3.5" />
                     Запустить обучение из корня лаборатории
@@ -145,7 +147,7 @@ const LabPracticeSection = ({ contextKey }: LabPracticeSectionProps) => {
                   <code className="block overflow-x-auto whitespace-pre font-mono text-xs text-foreground/90">
                     {env.train}
                   </code>
-                </div>
+                </div>}
               </CardContent>
             </Card>
           );

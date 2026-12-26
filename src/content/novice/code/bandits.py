@@ -1,4 +1,5 @@
 """Урок 1.7: три стратегии, общий бюджет и одинаковые случайные награды."""
+import csv
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -8,7 +9,7 @@ SEEDS = [0, 1, 2]
 STRATEGIES = ["epsilon-greedy", "UCB1", "Thompson"]
 
 
-def run(strategy, outcomes, seed):
+def run(strategy, outcomes, seed, epsilon=0.1):
     rng = np.random.default_rng(seed)
     k = outcomes.shape[1]
     counts, values, successes = np.zeros(k), np.zeros(k), np.zeros(k)
@@ -16,7 +17,7 @@ def run(strategy, outcomes, seed):
     for t in range(len(outcomes)):
         if strategy == "epsilon-greedy":
             scores = values
-            if rng.random() < 0.1:
+            if rng.random() < epsilon:
                 action = int(rng.integers(k))
             else:
                 action = int(rng.choice(np.flatnonzero(scores == scores.max())))
@@ -43,19 +44,29 @@ def run(strategy, outcomes, seed):
 
 if __name__ == "__main__":
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
-    for strategy in STRATEGIES:
-        results = []
-        for seed in SEEDS:
-            # У каждого метода на данном сиде одна и та же таблица потенциальных наград.
-            rng = np.random.default_rng(seed)
-            outcomes = rng.random((STEPS, len(PROBABILITIES))) < PROBABILITIES
-            results.append(run(strategy, outcomes, seed + 100))
-        rewards = np.asarray([r for r, _ in results])
-        optimal = np.asarray([o for _, o in results])
-        print(f"{strategy}: награда {rewards.sum(axis=1).mean():.1f}, "
-              f"лучшее действие {optimal.mean():.1%}")
-        axes[0].plot(rewards.cumsum(axis=1).mean(axis=0), label=strategy)
-        axes[1].plot(optimal.cumsum(axis=1).mean(axis=0) / np.arange(1, STEPS + 1), label=strategy)
+    variants = [(name, 0.1) for name in STRATEGIES]
+    variants += [("epsilon-greedy", 0.0), ("epsilon-greedy", 1.0)]
+    with open("bandits.csv", "w", newline="", encoding="utf-8-sig") as file:
+        table = csv.writer(file, delimiter=";")
+        table.writerow(["Метод", "Seed", "Шаги", "Награда", "Выбор лучшего (%)"])
+        for strategy, epsilon in variants:
+            label = f"epsilon={epsilon:g}" if strategy == "epsilon-greedy" else strategy
+            results = []
+            for seed in SEEDS:
+                # Один и тот же возможный результат для каждого шага и действия.
+                rng = np.random.default_rng(seed)
+                outcomes = rng.random((STEPS, len(PROBABILITIES))) < PROBABILITIES
+                r, o = run(strategy, outcomes, seed + 100, epsilon)
+                results.append((r, o))
+                table.writerow([label, seed, STEPS, r.sum(), round(100 * o.mean(), 2)])
+            rewards = np.asarray([r for r, _ in results])
+            optimal = np.asarray([o for _, o in results])
+            print(f"{label}: награда {rewards.sum(axis=1).mean():.1f}, "
+                  f"лучшее действие {optimal.mean():.1%}")
+            if epsilon == 0.1:  # На графике оставляем три основных метода.
+                axes[0].plot(rewards.cumsum(axis=1).mean(axis=0), label=label)
+                share = optimal.cumsum(axis=1).mean(axis=0) / np.arange(1, STEPS + 1)
+                axes[1].plot(share, label=label)
     axes[0].set(title="Накопленная награда", xlabel="Шаг")
     axes[1].set(title="Доля лучшего действия", xlabel="Шаг")
     for ax in axes:

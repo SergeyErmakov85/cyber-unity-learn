@@ -21,10 +21,12 @@
 export const LAB_REPO = "https://github.com/SergeyErmakov85/unity-ml-agents-lab";
 
 /** Путь от корня лаборатории → адрес файла или каталога на GitHub. */
-export const labUrl = (path: string): string => {
+export const NOVICE_LAB_REF = "6e11c9944c2602f4083632f51eb5b160c0566364";
+
+export const labUrl = (path: string, ref = "HEAD"): string => {
   const isDirectory = path.endsWith("/");
   const clean = isDirectory ? path.slice(0, -1) : path;
-  return `${LAB_REPO}/${isDirectory ? "tree" : "blob"}/HEAD/${clean}`;
+  return `${LAB_REPO}/${isDirectory ? "tree" : "blob"}/${ref}/${clean}`;
 };
 
 export type LabEnvId =
@@ -354,7 +356,7 @@ export const LAB_PRACTICE: Record<string, LabPractice[]> = {
     {
       envId: "E01_GridWorld",
       whyThisNow:
-        "Самый маленький MDP, какой бывает: 25 состояний, 4 действия, известный заранее оптимум. На нём видно всё, о чём идёт речь во введении.",
+        "В этой версии сетки свои награды и условия завершения. Сравните правила с примером урока до запуска.",
       focus: [`${ENVS}/E01_GridWorld/ENV_SPEC.md`, `${ENVS}/E01_GridWorld/Scripts/GridWorldEnvironment.cs`],
     },
   ],
@@ -362,7 +364,7 @@ export const LAB_PRACTICE: Record<string, LabPractice[]> = {
     {
       envId: "E01_GridWorld",
       whyThisNow:
-        "Проверить установку удобнее всего на самой лёгкой среде: сборка занимает минуту, обучение — полминуты.",
+        "Дополнительно можно запустить E01. Для итогового проекта подготовьте сцену E04 из инструкции выше.",
       focus: ["configs/E01_GridWorld__qlearning.yaml"],
     },
   ],
@@ -389,7 +391,7 @@ export const LAB_PRACTICE: Record<string, LabPractice[]> = {
     {
       envId: "E02_CartPoleUnity",
       whyThisNow:
-        "Тот же CartPole, но в Unity: непрерывное состояние приходится дискретизировать, и сетка дискретизации уезжает прямо внутрь графа ONNX.",
+        "Здесь другая версия CartPole с лимитом 200 шагов и дискретизацией наблюдений. Для сравнения с DQN нужны данные Gymnasium из урока.",
     },
   ],
   "1-6": [
@@ -410,7 +412,7 @@ export const LAB_PRACTICE: Record<string, LabPractice[]> = {
     {
       envId: "E04_BallBalance",
       whyThisNow:
-        "Полный цикл на непрерывном управлении: сцена → сборка → обучение → ONNX → инференс обратно в Unity. PPO выбирает максимум среды.",
+        "Результаты ниже получены авторами лаборатории. Для сдачи используйте оценку своей модели PPO на одном полном прогоне.",
     },
   ],
 

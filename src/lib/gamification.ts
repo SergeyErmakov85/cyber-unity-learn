@@ -1,5 +1,5 @@
 // ==================== XP & Progress System ====================
-import { LEARNING_MAP } from "@/content/learningMap";
+import { isLearningStep, LEARNING_MAP } from "@/content/learningMap";
 
 const SLUG_STORE_KEY = "rl-platform-completed-lessons";
 const PATH_TO_SLUG: Record<string, string> = Object.fromEntries(
@@ -63,9 +63,9 @@ export const ALL_BADGES: Badge[] = [
   { id: "streak_7", name: "Streak-7", description: "7 дней подряд", icon: "🔥" },
 ];
 
-// Пути уроков берутся из канонического LEARNING_MAP (проекты не входят в прогресс уроков)
+// Единый порядок занятий для рекомендаций, прогресса и наград.
 const stageLessonPaths: string[][] = LEARNING_MAP.map((s) =>
-  s.lessons.filter((l) => l.type === "lesson").map((l) => l.path),
+  s.lessons.filter(isLearningStep).map((l) => l.path),
 );
 const level1Paths = stageLessonPaths[0] ?? [];
 const allLessonPaths = stageLessonPaths.flat();
@@ -128,13 +128,13 @@ export function completeLesson(path: string): { xp: number; newBadges: Badge[] }
   return { xp: 50, newBadges };
 }
 
-export function completeQuiz(lessonPath: string, perfect: boolean): { xp: number; newBadges: Badge[] } {
+export function completeQuiz(lessonPath: string, score: number): { xp: number; newBadges: Badge[] } {
   const p = getProgress();
-  const prevScore = p.completedQuizzes[lessonPath] || 0;
-  const score = perfect ? 100 : 50;
+  const prevScore = p.completedQuizzes[lessonPath] ?? -1;
   if (prevScore >= score) return { xp: 0, newBadges: [] };
 
-  const xpGain = perfect ? 100 : 30;
+  // Сохраняем реальную долю правильных ответов и не начисляем XP за каждую пересдачу.
+  const xpGain = score === 100 ? 100 : prevScore < 1 && score > 0 ? 30 : 0;
   p.completedQuizzes[lessonPath] = score;
   p.xp += xpGain;
   const newBadges = checkBadges(p);
@@ -144,11 +144,12 @@ export function completeQuiz(lessonPath: string, perfect: boolean): { xp: number
 
 export function completeProject(path: string): { xp: number; newBadges: Badge[] } {
   const p = getProgress();
-  if (p.completedProjects.includes(path)) return { xp: 0, newBadges: [] };
+  if (p.completedProjects.includes(path) || p.completedLessons.includes(path)) return { xp: 0, newBadges: [] };
   p.completedProjects.push(path);
   p.xp += 200;
   const newBadges = checkBadges(p);
   save(p);
+  syncSlugStoreFromPath(path);
   return { xp: 200, newBadges };
 }
 
@@ -164,7 +165,8 @@ export function getLevelCompletionPercent(levelIndex: number): number {
   const p = getProgress();
   const paths = stageLessonPaths[levelIndex] ?? [];
   if (paths.length === 0) return 0;
-  const done = paths.filter((path) => p.completedLessons.includes(path)).length;
+  const completed = new Set([...p.completedLessons, ...p.completedProjects]);
+  const done = paths.filter((path) => completed.has(path)).length;
   return Math.round((done / paths.length) * 100);
 }
 
@@ -181,15 +183,16 @@ function checkBadges(p: UserProgress): Badge[] {
     }
   };
 
+  const completed = new Set([...p.completedLessons, ...p.completedProjects]);
   if (p.completedLessons.includes("/courses/1-1")) grant("first_step");
-  if (level1Paths.every((path) => p.completedLessons.includes(path))) grant("hello_rl");
+  if (level1Paths.every((path) => completed.has(path))) grant("hello_rl");
   if (p.completedLessons.includes("/courses/2-2") && p.completedQuizzes["/courses/2-2"] === 100) grant("ppo_master");
   if (p.completedLessons.includes("/courses/3-2")) grant("multi_agent");
-  if (allLessonPaths.every((path) => p.completedLessons.includes(path))) grant("full_stack_rl");
+  if (allLessonPaths.every((path) => completed.has(path))) grant("full_stack_rl");
   if (p.streak >= 7) grant("streak_7");
 
   // Speedrunner: all lessons within 14 days
-  if (p.firstVisitDate && allLessonPaths.every((path) => p.completedLessons.includes(path))) {
+  if (p.firstVisitDate && allLessonPaths.every((path) => completed.has(path))) {
     if (daysBetween(p.firstVisitDate, today()) <= 14) grant("speedrunner");
   }
 
@@ -235,5 +238,6 @@ export function isLessonComplete(lessonIdOrPath: string): boolean {
   if (!path.startsWith("/courses/")) {
     path = `/courses/${path.replace(".", "-")}`;
   }
-  return getProgress().completedLessons.includes(path);
+  const progress = getProgress();
+  return progress.completedLessons.includes(path) || progress.completedProjects.includes(path);
 }
