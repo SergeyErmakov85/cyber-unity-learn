@@ -40,6 +40,9 @@ try {
 }
 const app = readFileSync("src/App.tsx", "utf8");
 const routes = new Set([...app.matchAll(/path="([^":*]+)"/g)].map((m) => m[1]));
+// Проверяем автономную страницу в браузере вместе с маршрутами React.
+const trainerPath = "/RL_Trainer.html";
+routes.add(trainerPath);
 const index = readFileSync("src/content/textbook/index.generated.ts", "utf8");
 for (const m of index.matchAll(/"route": "([^"]+)"/g)) routes.add(m[1]);
 const partsSource = readFileSync("src/content/textbook/parts.ts", "utf8");
@@ -128,6 +131,12 @@ try {
           {},
           { timeout: 20000 },
         );
+        if (path === "/") {
+          await page.locator(`a[href="${trainerPath}"][target="_blank"]`).first().waitFor({ state: "visible" });
+        } else if (path === trainerPath) {
+          // Подмена страницы корневым index.html тоже может вернуть HTTP 200.
+          await page.locator('main [data-act="go companion"]').first().waitFor({ state: "visible" });
+        }
         await collect();
         // Для маршрута части ждём её контент. На обзорной странице открываем все части.
         const part = mathParts.get(path);

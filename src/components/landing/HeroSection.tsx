@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import heroBg from "@/assets/hero-bg.jpg";
 import gamepadImg from "@/assets/gamepad-hero.png";
-import { BookOpen, HelpCircle, Map, Microscope, Network, Newspaper, UserCircle2, type LucideIcon } from "lucide-react";
+import { BookOpen, BrainCircuit, HelpCircle, Map, Microscope, Network, Newspaper, UserCircle2, type LucideIcon } from "lucide-react";
 import NeuralNetworkViz from "./NeuralNetworkViz";
 
 type HeroCta = {
@@ -23,7 +23,7 @@ type HeroCta = {
 
 /**
  * Одинаковая ширина у всех кнопок + justify-center у контейнера дают
- * симметричную сетку: 3 + 2 по центру на десктопе, 2 + 2 + 1 на планшете.
+ * сетку с учётом ссылки на тренажёр — по три в ряд на десктопе и по две на планшете.
  * Толщина рамки и насыщенность шрифта задаются в className каждой кнопки,
  * чтобы акцентный «Блог» мог их переопределить.
  */
@@ -169,6 +169,17 @@ const HeroSection = () => {
                 </button>
               );
             })}
+            <a
+              href="/RL_Trainer.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${CTA_BASE_CLASS} border border-primary/40 font-medium shadow-glow-cyan hover:bg-primary/10 hover:border-primary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background`}
+              title="Открыть тренажёр по математике, PyTorch и Unity в новой вкладке"
+            >
+              <BrainCircuit aria-hidden="true" className="w-5 h-5 shrink-0 text-primary transition-transform group-hover:scale-110" />
+              RL-тренажёр
+              <span className="sr-only"> (откроется в новой вкладке)</span>
+            </a>
           </div>
 
           {/* Neural Network Visualization */}
